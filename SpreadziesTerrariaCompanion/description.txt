@@ -1,0 +1,1 @@
+Open a private browser dashboard for the loaded mod list, world settings and selected progression flags. Pair and revoke from Controls. No gameplay changes.

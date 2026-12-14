@@ -1,0 +1,6 @@
+displayName = Spreadzies' Terraria Companion
+author = Spreadzies
+version = 0.1.0
+side = Client
+includeSource = false
+buildIgnore = bin/*, obj/*, *.csproj, *.user

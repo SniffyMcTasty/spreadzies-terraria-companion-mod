@@ -1,0 +1,172 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "definitions": {
+    "pair": {
+      "type": "object",
+      "properties": {
+        "protocol": {
+          "const": 1
+        },
+        "session": {
+          "type": "string",
+          "pattern": "^[A-F0-9]{64}$"
+        }
+      },
+      "required": [
+        "protocol",
+        "session"
+      ],
+      "additionalProperties": false
+    },
+    "status": {
+      "type": "object",
+      "properties": {
+        "protocol": {
+          "const": 1
+        },
+        "companion": {
+          "type": "string",
+          "maxLength": 1024
+        },
+        "terraria": {
+          "type": "string",
+          "maxLength": 1024
+        },
+        "loader": {
+          "type": "string",
+          "maxLength": 1024
+        },
+        "mods": {
+          "type": "array",
+          "maxItems": 4096,
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "maxLength": 1024
+              },
+              "name": {
+                "type": "string",
+                "maxLength": 1024
+              },
+              "version": {
+                "type": "string",
+                "maxLength": 1024
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "version"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "protocol",
+        "companion",
+        "terraria",
+        "loader",
+        "mods"
+      ],
+      "additionalProperties": false
+    },
+    "world": {
+      "type": "object",
+      "properties": {
+        "protocol": {
+          "const": 1
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "world": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "maxLength": 1024
+                },
+                "mode": {
+                  "enum": [
+                    "Single player",
+                    "Multiplayer"
+                  ]
+                },
+                "difficulty": {
+                  "enum": [
+                    "Classic",
+                    "Expert",
+                    "Master",
+                    "Journey",
+                    "Unknown"
+                  ]
+                },
+                "hardmode": {
+                  "type": "boolean"
+                },
+                "eye": {
+                  "type": "boolean"
+                },
+                "skeletron": {
+                  "type": "boolean"
+                },
+                "moonLord": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "name",
+                "mode",
+                "difficulty",
+                "hardmode",
+                "eye",
+                "skeletron",
+                "moonLord"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "protocol",
+        "revision",
+        "world"
+      ],
+      "additionalProperties": false
+    },
+    "error": {
+      "type": "object",
+      "properties": {
+        "protocol": {
+          "const": 1
+        },
+        "error": {
+          "enum": [
+            "invalid",
+            "forbidden",
+            "unauthorized",
+            "limited",
+            "unsupported",
+            "missing"
+          ]
+        }
+      },
+      "required": [
+        "protocol",
+        "error"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

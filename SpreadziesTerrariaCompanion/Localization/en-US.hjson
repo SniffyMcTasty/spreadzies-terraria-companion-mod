@@ -1,0 +1,72 @@
+Mods: {
+	SpreadziesTerrariaCompanion: {
+		Keybinds: {
+			Open.DisplayName: Toggle companion window
+			Revoke.DisplayName: Revoke companion access
+		}
+
+		Disabled: Enable the companion in Mod Configuration first.
+		Failed: Could not open the companion. Check the exact origin, port and default browser.
+		Revoked: Companion access revoked.
+		SessionExpired: Companion access expired after 24 hours. Open the companion window to pair again.
+		Checking: Checking companion security status...
+		SecurityBlocked: Companion access stopped. Check Tailscale and your clock, then try pairing again.
+		EmergencyStop: Companion access revoked by the security service. Pair again when access is restored.
+		InventoryButton: Companion
+		OpenWindow: Open companion window
+		CloseWindow: Close companion window
+		PairingTitle: Private companion code
+		TimeLeft: Code expires in {0}:{1:00}
+		PairedTitle: Dashboard connected
+		PairedHint: This world session is paired. You can reopen the dashboard.
+		RevokeHint: Revoke access with {0}.
+		OpenDashboard: Open dashboard
+		ReopenDashboard: Reopen dashboard
+		BrowserFailed: Could not open the dashboard. Check your default browser and try again.
+
+		Configs: {
+			ConnectionConfig: {
+				DisplayName: Companion connection
+
+				Enabled: {
+					Label: Allow companion pairing
+					Tooltip: ""
+				}
+
+				Target: {
+					Label: Website
+					Tooltip: ""
+				}
+
+				PrivateOrigin: {
+					Label: Trusted private HTTPS origin
+					Tooltip: Enter only the scheme, hostname and optional port. Omit the trailing slash.
+				}
+
+				Port: {
+					Label: Local port
+					Tooltip: ""
+				}
+			}
+
+			Destination: {
+				Local: {
+					Label: Local development
+					Tooltip: ""
+				}
+
+				Private: {
+					Label: Private HTTPS test
+					Tooltip: ""
+				}
+
+				Production: {
+					Label: Production
+					Tooltip: ""
+				}
+
+				Tooltip: ""
+			}
+		}
+	}
+}

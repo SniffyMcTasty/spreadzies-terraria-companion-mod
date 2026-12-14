@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ExtraBuildModFlags>-tmlsavedirectory &quot;$(CompanionStage)&quot;</ExtraBuildModFlags>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <Import Project="$(TML_HOME)/tMLMod.targets" />
+  <Target Name="RequireIsolatedProfile" BeforeTargets="BuildMod" Condition="'$(BuildMod)' == 'true'">
+    <Error Condition="'$(CompanionStage)' == ''" Text="Use scripts/build.ps1 for isolated packaging or set BuildMod=false for compile-only builds." />
+  </Target>
+</Project>
+
+
