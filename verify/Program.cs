@@ -4,13 +4,17 @@ using System.Text;
 using System.Text.Json;
 using SpreadziesTerrariaCompanion.Bridge;
 
-var game = new Game(1, "0.1.0", "1.4.4.9", "2026.10.3.1", [new("Example", "<b>Example</b>", "2.0")]);
+var game = new Game(1, "0.2.0", "1.4.4.9", "2026.10.3.1", [new("Example", "<b>Example</b>", "2.0")]);
 var world = new World("Amber Vale", "Single player", "Expert", false, false, false, false);
 var state = new State(game);
 state.Publish(world);
+static Catalog ExampleCatalog() => new([.. Enumerable.Range(1, 513).Select(type =>
+    new CatalogItem(type, (type <= 300 ? "Terraria/" : "Example/") + "Sample" + type, $"Sample {type}",
+        1, 9999, 100, false, true, false, 0, 5, "Terraria/Generic", 0, 10, 0, 0, 0, 0))]);
 using var fixture = new StatusFixture();
 if (args.FirstOrDefault() == "serve")
 {
+    state.PublishCatalog(ExampleCatalog());
     var worldSecurity = fixture.Watch();
     await worldSecurity.Start();
     string origin = args.ElementAtOrDefault(1) ?? Listener.Development;
@@ -36,6 +40,7 @@ if (args.FirstOrDefault() == "serve")
         {
             state = new State(game);
             state.Publish(world with { Name = "New session" });
+            state.PublishCatalog(ExampleCatalog());
             fixture.Sequence++;
             worldSecurity = fixture.Watch();
             await worldSecurity.Start();
@@ -98,7 +103,7 @@ string? token = null;
 var samples = new Dictionary<string, JsonElement>();
 async Task<JsonElement> Request(string path, int expected, string? auth = null, string origin = Listener.Development, string? host = null, string? tag = null, string? sample = null)
 {
-    using var req = new HttpRequestMessage(path.EndsWith("pair") ? HttpMethod.Post : HttpMethod.Get, "api/" + path);
+    using var req = new HttpRequestMessage(path is "v1/pair" or "v1/tab" ? HttpMethod.Post : HttpMethod.Get, "api/" + path);
     req.Headers.Host = host;
     req.Headers.Add("Origin", origin);
     if (auth != null) req.Headers.Add("Authorization", auth);
@@ -106,7 +111,7 @@ async Task<JsonElement> Request(string path, int expected, string? auth = null, 
     using var res = await client.SendAsync(req);
     Check((int)res.StatusCode == expected, path + " " + res.StatusCode);
     if (expected == 403) Check(!res.Headers.Contains("Access-Control-Allow-Origin"), "CORS rejection");
-    if (expected == 304) return default;
+    if (expected is 204 or 304) return default;
     var json = JsonSerializer.Deserialize<JsonElement>(await res.Content.ReadAsStringAsync());
     Check(json.GetProperty("protocol").GetInt32() == 1, "protocol");
     if (expected >= 400) Check(json.EnumerateObject().Count() == 2 && json.TryGetProperty("error", out _), "no game disclosure");
@@ -130,6 +135,11 @@ await Request("v1/status", 403, origin: Listener.Production);
 await Request("v1/status", 403, host: "127.0.0.1:1");
 await Request("v2/status", 400);
 await Request("v1/status?x", 404);
+await Request("v1/items/0", 401);
+await Request("v1/items/0", 403, origin: "https://evil.example");
+foreach (string suffix in new[] { "", "-1", "00", "0?x", "512", "+1", "1/2", "1%00", "999999999" })
+    await Request("v1/items/" + suffix, 404);
+await Request("v1/tab", 401, "Refresh " + new string('A', 64));
 var code = server.Code;
 Check(code?.Length == 12 && first != code, "distinct pairing secrets");
 var pair = await Request("v1/pair", 200, "Pair " + code);
@@ -153,8 +163,33 @@ var stale = server.IssueResumeTicket();
 clock.Advance(60);
 await Request("v1/pair", 401, "Resume " + stale);
 var beforeRevoke = server.IssueResumeTicket();
+var firstTab = (await Request("v1/tab", 200, bearer)).GetProperty("tab").GetString();
+var otherTab = (await Request("v1/tab", 200, bearer)).GetProperty("tab").GetString();
+Check(firstTab != otherTab && firstTab != token, "separate tab handles");
+await Request("v1/tab", 401, "Refresh " + beforeRevoke);
+await Request("v1/world", 401, "Bearer " + firstTab);
+await Request("v1/tab", 403, "Refresh " + firstTab, origin: Listener.Production);
+var refreshed = await Request("v1/tab", 200, "Refresh " + firstTab);
+var nextTab = refreshed.GetProperty("tab").GetString();
+Check(nextTab != firstTab && refreshed.GetProperty("session").GetString() == token, "refresh rotates the handle and preserves the grant");
+await Request("v1/tab", 401, "Refresh " + firstTab);
+await Request("v1/tab", 200, "Refresh " + otherTab);
+samples["tab"] = JsonSerializer.SerializeToElement(new {protocol=1,session=new string('B',64),tab=new string('C',64)});
 await Request("v1/status", 200, bearer, sample: "status");
 await Request("v1/world", 200, bearer, sample: "world");
+await Request("v1/items/0", 204, bearer);
+state.PublishCatalog(ExampleCatalog());
+state.PublishCatalog(new Catalog([]));
+var page = await Request("v1/items/0", 200, bearer, sample: "items");
+Check(page.GetProperty("items").GetArrayLength() == 256 && page.GetProperty("total").GetInt32() == 513, "first full page");
+page = await Request("v1/items/1", 200, bearer);
+Check(page.GetProperty("items")[0].GetProperty("type").GetInt32() == 257, "second page position");
+page = await Request("v1/items/2", 200, bearer);
+Check(page.GetProperty("items").GetArrayLength() == 1 &&
+    page.GetProperty("items")[0].GetProperty("key").GetString() == "Example/Sample513", "last partial page");
+await Request("v1/items/3", 404, bearer);
+Check(new Catalog([]).Read(0)?.Total == 0, "empty catalog");
+Check(new Catalog([.. ExampleCatalog().Read(0)!.Items]).Read(1) == null, "exact page boundary");
 await Request("v1/world", 304, bearer, tag: "\"4\"");
 state.Publish(world with { Hardmode = true });
 await Request("v1/world", 200, bearer, tag: "\"4\"");
@@ -169,13 +204,17 @@ foreach (var header in new[] { "Host: duplicate", "Transfer-Encoding: chunked", 
 using var stalled = new TcpClient();
 await stalled.ConnectAsync(server.Address);
 server.Dispose();
+state.PublishCatalog(ExampleCatalog());
+Check(state.Items.Data == null, "retirement discards catalog and refuses stale publication");
 try { await client.GetAsync("api/v1/status"); throw new Exception("still accepting"); }
 catch (HttpRequestException) { checks++; }
 state = new State(game);
 state.Publish(world with { Name = "Different session" });
 using var replacement = new Listener(state, Listener.Development, server.Address.Port, security);
 await Request("v1/status", 401, bearer);
+await Request("v1/items/0", 401, bearer);
 await Request("v1/pair", 401, "Resume " + beforeRevoke);
+await Request("v1/tab", 401, "Refresh " + nextTab);
 var unused = replacement.Code;
 replacement.Dispose();
 using var rejoined = new Listener(new State(game), Listener.Development, server.Address.Port, security);

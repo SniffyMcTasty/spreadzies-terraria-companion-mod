@@ -20,6 +20,24 @@ public sealed class State(Game game)
     // A background security deadline can retire this store during a game update.
     private readonly object gate = new();
     private bool retired;
+    private Catalog? catalog;
+    private bool catalogFailed;
+
+    internal (Catalog? Data, bool Failed) Items
+    {
+        get { lock (gate) return (catalog, catalogFailed); }
+    }
+
+    internal void PublishCatalog(Catalog? result)
+    {
+        lock (gate)
+        {
+            if (retired || catalog != null || catalogFailed) return;
+            catalog = result;
+            catalogFailed = result == null;
+        }
+    }
+
     public void Publish(World? world)
     {
         lock (gate)
@@ -34,6 +52,7 @@ public sealed class State(Game game)
         lock (gate)
         {
             retired = true;
+            catalog = null;
             current = new(Protocol, current.Revision + 1, null);
         }
     }
@@ -50,6 +69,10 @@ internal sealed class Access(TimeProvider clock)
     private int failures;
     private string? resumeTicket;
     private long resumeIssued;
+    // Independent of the short-lived Reopen dashboard ticket. Cap abandoned
+    // tab handles without relying on browser close notifications.
+    private readonly List<string> tabs = [];
+    private const int MaxTabs = 64;
 
     public PairingStatus Status
     {
@@ -116,5 +139,31 @@ internal sealed class Access(TimeProvider clock)
     }
 
     public bool Allows(string auth) { lock (gate) return Matches(session, "Bearer ", auth); }
-    public void Revoke() { lock (gate) code = session = resumeTicket = null; }
+
+    public (int Status, object Body) Tab(string auth)
+    {
+        lock (gate)
+        {
+            if (!Matches(session, "Bearer ", auth))
+            {
+                int index = tabs.FindIndex(ticket => Matches(ticket, "Refresh ", auth));
+                if (session == null || index < 0)
+                    return (401, new { protocol = State.Protocol, error = "unauthorized" });
+                tabs.RemoveAt(index);
+            }
+            string tab = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
+            if (tabs.Count == MaxTabs) tabs.RemoveAt(0);
+            tabs.Add(tab);
+            return (200, new { protocol = State.Protocol, session, tab });
+        }
+    }
+
+    public void Revoke()
+    {
+        lock (gate)
+        {
+            tabs.Clear();
+            code = session = resumeTicket = null;
+        }
+    }
 }

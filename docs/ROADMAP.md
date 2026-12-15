@@ -16,13 +16,16 @@ The client builds and installs directly from the checkout. The [loopback bridge]
 
 **Implemented for private development.** Each world session requires fresh consent. A grant survives browser restarts and pauses until its original 24-hour deadline. Startup and world entry discard any previous grant even after a missed exit hook. A separate status service signs short-lived decisions. The mod enforces expiration and revocation independently of browser activity. Tabs share only views for the same grant. Confirm live game transitions, extended pauses, multiplayer disconnects and in-game security notices before acceptance. Production trust, independent hosting and publication approval remain release prerequisites. See the [architecture and acceptance criteria](architecture.md#phase-1b).
 
+## Phase 2 · Game content extraction and synchronization — complete for private development
+
+The [session catalog](architecture.md#item-catalog) captures default vanilla and modded item definitions after pairing. Authenticated [item pages](protocol.md#item-pages) carry namespaced keys, names and base stats. The dashboard reports synchronization and item counts. A [rotating tab ticket](protocol.md) lets the paired browser recover after navigation or refresh within the same grant. Live checks with large mod collections and different game languages remain open.
+
 ## Subsequent phases
 
 | Phase | Scope |
 | --- | --- |
-| 2 | Game content extraction and synchronization |
-| 3 | Item browsing, searching, filtering and comparisons |
-| 4 | Crafting recipes, relationships and acquisition methods from Terraria and tModLoader |
+| 3 | Item browsing, filtering and comparison. Investigate reliable armor piece, class variant and set bonus data across mods for Armor Sets |
+| 4 | Crafting recipes, ingredient alternatives, relationships and acquisition methods for an interactive crafting tree |
 | 5 | Mandatory Boss Checklist integration and progression-aware filtering |
 | 6 | Extended game content and additional utilities |
 | 7 | Standalone website content and public accessibility on the public origin |

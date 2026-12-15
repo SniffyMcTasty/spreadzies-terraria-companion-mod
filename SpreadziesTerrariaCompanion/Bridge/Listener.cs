@@ -129,10 +129,12 @@ public sealed class Listener : IDisposable
                 cors = $"Access-Control-Allow-Origin: {origin}\r\n";
                 if (!path.StartsWith("/api/v1/", StringComparison.Ordinal))
                 { await Error(400, "unsupported").ConfigureAwait(false); return; }
-                if (path is not ("/api/v1/pair" or "/api/v1/status" or "/api/v1/world"))
+                bool items = Catalog.TryRoute(path, out int page);
+                if (!items && path is not ("/api/v1/pair" or "/api/v1/tab" or "/api/v1/status" or "/api/v1/world"))
                 { await Error(404, "missing").ConfigureAwait(false); return; }
                 bool pair = path == "/api/v1/pair";
-                string expected = pair ? "POST" : "GET";
+                bool tab = path == "/api/v1/tab";
+                string expected = pair || tab ? "POST" : "GET";
                 if (method == "OPTIONS")
                 {
                     var names = headers.GetValueOrDefault("Access-Control-Request-Headers", "").ToLowerInvariant().Split(',');
@@ -151,8 +153,21 @@ public sealed class Listener : IDisposable
                     if (result.Status == 200) security.BindSession();
                     await Reply(result.Status, result.Body).ConfigureAwait(false);
                 }
+                else if (tab)
+                {
+                    var result = access.Tab(auth);
+                    await Reply(result.Status, result.Body).ConfigureAwait(false);
+                }
                 else if (!access.Allows(auth)) await Error(401, "unauthorized").ConfigureAwait(false);
                 else if (path == "/api/v1/status") await Reply(200, state.Game).ConfigureAwait(false);
+                else if (items)
+                {
+                    var (catalog, failed) = state.Items;
+                    if (failed) await Error(503, "invalid").ConfigureAwait(false);
+                    else if (catalog == null) await Reply(204).ConfigureAwait(false);
+                    else if (catalog.Read(page) is { } result) await Reply(200, result).ConfigureAwait(false);
+                    else await Error(404, "missing").ConfigureAwait(false);
+                }
                 else
                 {
                     var snapshot = state.Current;

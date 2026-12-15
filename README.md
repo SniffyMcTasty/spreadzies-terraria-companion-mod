@@ -1,6 +1,6 @@
 # Spreadzies' Terraria Companion
 
-A client-side tModLoader bridge for the browser dashboard. It reads the mod list and a small world snapshot. It adds no gameplay content and needs no server installation. The application remains private. The [release requirements](docs/release.md) cover moderation and security clearance.
+A client-side tModLoader bridge for the browser dashboard. It reads the mod list, default item definitions and a small world snapshot. It adds no gameplay content and needs no server installation. The application remains private. The [release requirements](docs/release.md) cover moderation and security clearance.
 
 ## Build and play on Windows
 
@@ -21,7 +21,9 @@ The build imports the installed targets directly and passes a fresh isolated sav
 
 Connect to Tailscale and enter a world. Open your inventory and select **Companion** below the accessory slots, or press **End** to see your private code. Select **Open dashboard** and enter the code before the countdown ends. Select **X** in the top-right corner, select **Companion** again or press **End** to close the window. Closing it cancels an unused code.
 
-After pairing, the window shows **Dashboard connected**. You can toggle it freely and select **Reopen dashboard** to return even after closing every tab. **F9** revokes access by default. In **Settings → Controls**, find **Spreadzies' Terraria Companion** and select **Toggle companion window** to bind a different key. Existing profiles retain saved bindings.
+After pairing, the window shows **Dashboard connected**. Refreshing or returning to the dashboard in the same browser tab reconnects automatically when session storage is available. You can toggle the window freely and select **Reopen dashboard** to return even after closing every tab. **F9** revokes access by default. In **Settings → Controls**, find **Spreadzies' Terraria Companion** and select **Toggle companion window** to bind a different key. Existing profiles retain saved bindings.
+
+After pairing, the dashboard shows sync progress and counts for Terraria items, modded items and mods that add items. These totals describe the loaded game, regardless of what you own or have unlocked. Item names use the game language at capture. Pair again after changing language to refresh them.
 
 Mod Configuration defaults to **Private HTTPS test** with the [private development dashboard](https://dev.terraria-companion.spreadzies.click/en/dashboard/). Select that environment if an existing profile still targets Local. Local points to 127.0.0.1:5173 for workstation development. The local API defaults to port 18765.
 

@@ -23,6 +23,7 @@ public sealed class Companion : Mod
     private SecurityWatch? security;
     private Task? checking;
     private bool inWorld;
+    private ItemCapture? capture;
 
     internal void ChangeWorld(bool entered)
     {
@@ -48,6 +49,7 @@ public sealed class Companion : Mod
         Server?.Dispose();
         Server = null;
         Data = null;
+        capture = null;
     }
 
     public override void Unload() => ChangeWorld(false);
@@ -78,6 +80,24 @@ public sealed class Companion : Mod
         }
         if (PanelVisible && Server?.Pairing is { Paired: false, Code: null })
             Disconnect();
+    }
+
+    internal void UpdateCatalog()
+    {
+        if (Data is not { } data || data.Items is not (null, false) || Server?.Pairing.Paired != true) return;
+        try
+        {
+            capture ??= new ItemCapture();
+            if (capture.Advance() is not { } catalog) return;
+            data.PublishCatalog(catalog);
+        }
+        catch (Exception e)
+        {
+            // Catalog failures must not interrupt the existing world connection.
+            data.PublishCatalog(null);
+            Logger.Warn($"Could not capture item catalog ({e.GetType().Name}).");
+        }
+        capture = null;
     }
 
     internal void ClosePanel()
@@ -194,6 +214,7 @@ public sealed class GameSystem : ModSystem
             return;
         }
         Owner.UpdateConnection();
+        Owner.UpdateCatalog();
         if (!Main.hasFocus || (pressed == Button.Inventory ? !Main.playerInventory : !Owner.PanelVisible))
             pressed = Button.None;
     }

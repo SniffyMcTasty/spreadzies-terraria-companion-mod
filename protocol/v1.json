@@ -167,6 +167,168 @@
         "error"
       ],
       "additionalProperties": false
+    },
+    "items": {
+      "type": "object",
+      "properties": {
+        "protocol": {
+          "const": 1
+        },
+        "page": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 511
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 131072
+        },
+        "items": {
+          "type": "array",
+          "maxItems": 256,
+          "items": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2147483647
+              },
+              "key": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512,
+                "pattern": "^[^/]+/.+$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512
+              },
+              "rarity": {
+                "type": "integer",
+                "minimum": -2147483648,
+                "maximum": 2147483647
+              },
+              "maxStack": {
+                "type": "integer",
+                "minimum": -2147483648,
+                "maximum": 2147483647
+              },
+              "value": {
+                "type": "integer",
+                "minimum": -2147483648,
+                "maximum": 2147483647
+              },
+              "consumable": {
+                "type": "boolean"
+              },
+              "material": {
+                "type": "boolean"
+              },
+              "accessory": {
+                "type": "boolean"
+              },
+              "defense": {
+                "type": "integer",
+                "minimum": -2147483648,
+                "maximum": 2147483647
+              },
+              "damage": {
+                "type": "integer",
+                "minimum": -2147483648,
+                "maximum": 2147483647
+              },
+              "damageClass": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512
+              },
+              "crit": {
+                "type": "integer",
+                "minimum": -2147483648,
+                "maximum": 2147483647
+              },
+              "useTime": {
+                "type": "integer",
+                "minimum": -2147483648,
+                "maximum": 2147483647
+              },
+              "mana": {
+                "type": "integer",
+                "minimum": -2147483648,
+                "maximum": 2147483647
+              },
+              "pick": {
+                "type": "integer",
+                "minimum": -2147483648,
+                "maximum": 2147483647
+              },
+              "axe": {
+                "type": "integer",
+                "minimum": -2147483648,
+                "maximum": 2147483647
+              },
+              "hammer": {
+                "type": "integer",
+                "minimum": -2147483648,
+                "maximum": 2147483647
+              }
+            },
+            "required": [
+              "type",
+              "key",
+              "name",
+              "rarity",
+              "maxStack",
+              "value",
+              "consumable",
+              "material",
+              "accessory",
+              "defense",
+              "damage",
+              "damageClass",
+              "crit",
+              "useTime",
+              "mana",
+              "pick",
+              "axe",
+              "hammer"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "protocol",
+        "page",
+        "total",
+        "items"
+      ],
+      "additionalProperties": false
+    },
+    "tab": {
+      "type": "object",
+      "properties": {
+        "protocol": {
+          "const": 1
+        },
+        "session": {
+          "type": "string",
+          "pattern": "^[A-F0-9]{64}$"
+        },
+        "tab": {
+          "type": "string",
+          "pattern": "^[A-F0-9]{64}$"
+        }
+      },
+      "required": [
+        "protocol",
+        "session",
+        "tab"
+      ],
+      "additionalProperties": false
     }
   }
 }

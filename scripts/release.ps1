@@ -23,7 +23,7 @@ $originalOrigin = $env:TEST_ORIGIN
 try {
     if ($WebHost) {
         # Export build inputs only. The working checkout and its Git state stay on Ubuntu.
-        $export = 'cd ~/code/spreadzies-terraria-companion-web && tar -czf - .core/src/spreadzies_core/static/css/base/tokens.css .core/src/spreadzies_core/static/js/theme.js .core/src/spreadzies_core/static/js/theme-preference.js src scripts templates protocol tests package.json package-lock.json requirements.txt eslint.config.mjs playwright.config.mjs tsconfig.json'
+        $export = 'cd ~/code/spreadzies-terraria-companion-web && tar --exclude=__pycache__ -czf - .core/src/spreadzies_core src scripts templates protocol tests package.json package-lock.json requirements.txt eslint.config.mjs playwright.config.mjs tsconfig.json'
         ssh -o BatchMode=yes $WebHost $export > $stage.FullName
         CheckExit
         tar -xzf $stage.FullName -C $Web

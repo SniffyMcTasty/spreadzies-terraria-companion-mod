@@ -1,1 +1,1 @@
-Open a private browser dashboard for the loaded mod list, world settings and selected progression flags. Pair and revoke from Controls. No gameplay changes.
+Open a private browser dashboard for item counts, loaded mods, world settings and selected progression flags. Pair from the inventory using Companion. Set the toggle and revoke keys in Controls. No gameplay changes.
