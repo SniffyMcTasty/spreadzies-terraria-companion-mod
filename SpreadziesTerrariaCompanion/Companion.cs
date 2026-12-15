@@ -204,19 +204,38 @@ public sealed class GameSystem : ModSystem
     private int ticks;
     private enum Button { None, Inventory, Close, Dashboard }
     private Button pressed;
+    private readonly PanelPosition placement = new();
+    private bool blockedHotbar;
+    private static bool Obscured => Main.gameMenu || Main.ingameOptionsWindow || Main.mapFullscreen;
+    private static bool CanInteract => Main.hasFocus && !PlayerInput.IgnoreMouseInterface;
+
+    private void CancelInput()
+    {
+        pressed = Button.None;
+        placement.Stop();
+    }
+
+    private void RestoreHotbar()
+    {
+        if (!blockedHotbar) return;
+        Main.blockMouse = false;
+        blockedHotbar = false;
+    }
 
     public override void PostUpdateInput()
     {
+        // Another interface layer can interrupt drawing before our panel runs.
+        RestoreHotbar();
         if ((Main.gameMenu && Owner.Data != null) || (Main.netMode == NetmodeID.MultiplayerClient && Netplay.Disconnect))
         {
             Owner.ChangeWorld(false);
-            pressed = Button.None;
+            CancelInput();
             return;
         }
         Owner.UpdateConnection();
         Owner.UpdateCatalog();
-        if (!Main.hasFocus || (pressed == Button.Inventory ? !Main.playerInventory : !Owner.PanelVisible))
-            pressed = Button.None;
+        if (Obscured || !Main.hasFocus || (pressed == Button.Inventory ? !Main.playerInventory : !Owner.PanelVisible))
+            CancelInput();
     }
     private Companion Owner => (Companion)Mod;
     internal static World Capture() => new(Main.worldName,
@@ -236,15 +255,58 @@ public sealed class GameSystem : ModSystem
         if (!Owner.PanelVisible && !Main.playerInventory) return;
         string anchor = Main.hideUI ? "Vanilla: Hide UI Toggle" : "Vanilla: Mouse Text";
         int index = layers.FindIndex(layer => layer.Name == anchor);
-        layers.Insert(index < 0 ? 0 : index,
-            new LegacyGameInterfaceLayer("Companion: Pairing", DrawPairing, InterfaceScaleType.UI));
+        if (index < 0) index = 0;
+
+        // Reserve a press before inventory slots can take it, but keep the
+        // panel above them and use the same geometry for drawing and input.
+        Window? window = null;
+        bool panelPress = false;
+        if (Owner.PanelVisible)
+        {
+            int inventory = layers.FindIndex(layer => layer.Name == "Vanilla: Inventory");
+            layers.Insert(inventory >= 0 && inventory < index ? inventory : index,
+                new LegacyGameInterfaceLayer("Companion: Window input", () =>
+                {
+                    window = PrepareWindow(out panelPress);
+                    return true;
+                }, InterfaceScaleType.UI));
+            index++;
+        }
+        layers.Insert(index, new LegacyGameInterfaceLayer("Companion: Pairing",
+            () => DrawPairing(window, panelPress), InterfaceScaleType.UI));
     }
 
-    private bool DrawPairing()
+    private Window? PrepareWindow(out bool panelPress)
     {
-        if (Main.gameMenu || Main.ingameOptionsWindow || Main.mapFullscreen)
+        panelPress = false;
+        if (Obscured || !Owner.PanelVisible) return null;
+        if (!CanInteract) CancelInput();
+        var window = MeasureWindow();
+        if (!Main.mouseLeft) placement.Stop();
+        if (window is not { } current || !(placement.Dragging || current.Panel.Contains(Main.MouseScreen.ToPoint())))
+            return window;
+
+        Main.LocalPlayer.mouseInterface = true;
+        if (CanInteract && Main.mouseLeft)
         {
-            pressed = Button.None;
+            panelPress = Main.mouseLeftRelease;
+            Main.mouseLeftRelease = false;
+            // The hotbar also switches slots on a held button during a drag.
+            if (!Main.playerInventory && !Main.blockMouse)
+            {
+                blockedHotbar = true;
+                Main.blockMouse = true;
+            }
+        }
+        return window;
+    }
+
+    private bool DrawPairing(Window? window, bool panelPress)
+    {
+        RestoreHotbar();
+        if (Obscured)
+        {
+            CancelInput();
             return true;
         }
 
@@ -262,11 +324,11 @@ public sealed class GameSystem : ModSystem
                 }
             }
         }
-        if (Owner.PanelVisible)
-            hovered = DrawWindow(hovered);
+        if (Owner.PanelVisible && window is { } current)
+            hovered = DrawWindow(current, hovered, panelPress);
 
         if (hovered != Button.None) Main.LocalPlayer.mouseInterface = true;
-        HandleClick(hovered);
+        HandleClick(hovered, panelPress);
         return true;
     }
 
@@ -284,16 +346,16 @@ public sealed class GameSystem : ModSystem
         return new Rectangle(x, Math.Min(y, screenHeight - height - 4), width, height);
     }
 
-    private void HandleClick(Button hovered)
+    private void HandleClick(Button hovered, bool panelPress)
     {
-        if (!Main.hasFocus || PlayerInput.IgnoreMouseInterface)
+        if (!CanInteract)
         {
-            pressed = Button.None;
+            CancelInput();
             return;
         }
         if (Main.mouseLeft)
         {
-            if (Main.mouseLeftRelease) pressed = hovered;
+            if (Main.mouseLeftRelease || panelPress) pressed = placement.Dragging ? Button.None : hovered;
             return;
         }
 
@@ -321,7 +383,10 @@ public sealed class GameSystem : ModSystem
         return hover;
     }
 
-    private Button DrawWindow(Button hovered)
+    private readonly record struct Window(Rectangle Panel, Rectangle Close, string Title, string Detail,
+        string Hint, string Button, bool Checking, bool Paired, float Scale, float TitleScale, float DetailScale);
+
+    private Window? MeasureWindow()
     {
         var font = FontAssets.MouseText.Value;
         var pairing = Owner.Server?.Pairing;
@@ -332,7 +397,7 @@ public sealed class GameSystem : ModSystem
         float detailScale = paired ? 1f : 1.5f;
         if (pairing is { } status)
         {
-            if (!paired && status.Code == null) return hovered;
+            if (!paired && status.Code == null) return null;
             detail = status.Code is { } code
                 ? $"{code[..4]}   {code[4..8]}   {code[8..]}"
                 : Companion.Text("PairedHint");
@@ -348,19 +413,36 @@ public sealed class GameSystem : ModSystem
             Math.Max(font.MeasureString(hint).X, font.MeasureString(button).X + 24));
         int panelWidth = Math.Min(Main.screenWidth - 16, (int)Math.Ceiling(width) + 32);
         float scale = Math.Min(1f, (panelWidth - 32f) / width);
-        int x = (Main.screenWidth - panelWidth) / 2;
-        int y = (int)(Main.screenHeight * 0.24f);
-        if (Main.playerInventory) y = Math.Max(y, Main.instance.invBottom + 12);
-        var panel = new Rectangle(x, y, panelWidth, checking ? 44 : 164);
+        var mouse = Main.MouseScreen.ToPoint();
+        int height = checking ? 44 : 164;
+        var (x, y) = placement.Place(Main.screenWidth, Main.screenHeight, panelWidth, height,
+            Main.playerInventory ? Main.instance.invBottom : 0, mouse.X, mouse.Y);
+        var panel = new Rectangle(x, y, panelWidth, height);
         var close = new Rectangle(panel.Right - closeSize - 8, y + 8, closeSize, closeSize);
-        if (panel.Contains(Main.MouseScreen.ToPoint()))
+        float titleScale = Math.Min(scale, (close.Left - x - 24f) / titleWidth);
+        return new Window(panel, close, title, detail, hint, button, checking, paired, scale, titleScale, detailScale);
+    }
+
+    private Button DrawWindow(Window window, Button hovered, bool panelPress)
+    {
+        var (panel, close, title, detail, hint, button, checking, paired, scale, titleScale, detailScale) = window;
+        int x = panel.X, y = panel.Y;
+        var mouse = Main.MouseScreen.ToPoint();
+        var header = new Rectangle(x, y, close.Left - x, 40);
+        if (panel.Contains(mouse) || placement.Dragging)
         {
             Main.LocalPlayer.mouseInterface = true;
             hovered = Button.None;
+            Main.hoverItemName = "";
         }
-
+        bool overHeader = header.Contains(mouse);
+        if (panelPress && overHeader && CanInteract) placement.Begin(mouse.X, mouse.Y, x, y);
         Main.spriteBatch.Draw(TextureAssets.MagicPixel.Value, panel, new Color(22, 28, 45, 250));
-        float titleScale = Math.Min(scale, (close.Left - x - 24f) / titleWidth);
+        if ((overHeader && CanInteract) || placement.Dragging)
+        {
+            Main.spriteBatch.Draw(TextureAssets.MagicPixel.Value, header, new Color(50, 71, 112));
+            if (!placement.Dragging) Main.hoverItemName = Companion.Text("MoveWindow");
+        }
         Utils.DrawBorderString(Main.spriteBatch, title, new Vector2(x + 16, y + 10), Color.White, titleScale);
         if (DrawButton(close, "X", Button.Close))
         {
@@ -372,7 +454,7 @@ public sealed class GameSystem : ModSystem
         Utils.DrawBorderString(Main.spriteBatch, detail, new Vector2(x + 16, y + 42),
             paired ? Color.LightGreen : Color.Gold, detailScale * scale);
         Utils.DrawBorderString(Main.spriteBatch, hint, new Vector2(x + 16, y + 86), Color.White, scale);
-        var launch = new Rectangle(x + 12, y + 118, panelWidth - 24, 36);
+        var launch = new Rectangle(x + 12, y + 118, panel.Width - 24, 36);
         return DrawButton(launch, button, Button.Dashboard) ? Button.Dashboard : hovered;
     }
 }

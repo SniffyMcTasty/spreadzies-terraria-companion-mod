@@ -2,6 +2,8 @@
 
 ## 0.2.1 · Unreleased
 
+Drag the connection window by its title bar to move it. The Workshop preview and in-game icons match the dashboard avatar.
+
 A paired tab can restore its current world connection on refresh or navigation. Each restore consumes a separate one-time ticket and leaves the original authorization deadline unchanged.
 
 ## 0.2.0 · Private build

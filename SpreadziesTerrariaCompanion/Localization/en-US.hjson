@@ -15,6 +15,7 @@ Mods: {
 		InventoryButton: Companion
 		OpenWindow: Open companion window
 		CloseWindow: Close companion window
+		MoveWindow: Drag to move the window
 		PairingTitle: Private companion code
 		TimeLeft: Code expires in {0}:{1:00}
 		PairedTitle: Dashboard connected

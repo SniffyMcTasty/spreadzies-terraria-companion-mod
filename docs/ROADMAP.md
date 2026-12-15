@@ -10,7 +10,7 @@ The shared Cloudflare KV registry publishes `terraria-companion` as `coming_soon
 
 ## Phase 1A · Communication, synchronization and development infrastructure
 
-The client builds and installs directly from the checkout. The [loopback bridge](architecture.md) serves immutable snapshots using [protocol 1](protocol.md). The pairing window supports an inventory toggle, a corner close button, configurable keys, a cancellable countdown and single-use dashboard reopening. Portable tests and private HTTPS integration cover the real listener with synthetic worlds. Complete live checks for input, changing progression, multiplayer, shutdown and performance.
+The client builds and installs directly from the checkout. The [loopback bridge](architecture.md) serves immutable snapshots using [protocol 1](protocol.md). The pairing window supports a draggable title bar, an inventory toggle, a corner close button, configurable keys, a cancellable countdown and single-use dashboard reopening. Portable tests and private HTTPS integration cover the real listener with synthetic worlds. Complete live checks for input, changing progression, multiplayer, shutdown and performance.
 
 ## Phase 1B · Security hardening, world-scoped authorization and emergency revocation
 
@@ -18,7 +18,7 @@ The client builds and installs directly from the checkout. The [loopback bridge]
 
 ## Phase 2 · Game content extraction and synchronization — complete for private development
 
-The [session catalog](architecture.md#item-catalog) captures default vanilla and modded item definitions after pairing. Authenticated [item pages](protocol.md#item-pages) carry namespaced keys, names and base stats. The dashboard reports synchronization and item counts. A [rotating tab ticket](protocol.md) lets the paired browser recover after navigation or refresh within the same grant. Live checks with large mod collections and different game languages remain open.
+The [session catalog](architecture.md#item-catalog) captures default vanilla and modded item definitions after pairing. Authenticated [item pages](protocol.md#item-pages) carry namespaced keys, names and base stats. The dashboard reports synchronization and item counts. The Workshop preview and both in-game icons use the same pixel-art avatar as the dashboard. A [rotating tab ticket](protocol.md) lets the paired browser recover after navigation or refresh within the same grant. Live checks with large mod collections and different game languages remain open.
 
 ## Subsequent phases
 

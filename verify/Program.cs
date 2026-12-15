@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Text;
 using System.Text.Json;
+using SpreadziesTerrariaCompanion;
 using SpreadziesTerrariaCompanion.Bridge;
 
 var game = new Game(1, "0.2.0", "1.4.4.9", "2026.10.3.1", [new("Example", "<b>Example</b>", "2.0")]);
@@ -63,6 +64,23 @@ void Check(bool ok, string name)
     if (!ok) throw new Exception(name);
     checks++;
 }
+var placement = new PanelPosition();
+Check(placement.Place(1000, 800, 400, 164, 0, 0, 0) == (300, 192), "default window placement");
+Check(placement.Place(1000, 800, 400, 164, 258, 0, 0) == (300, 270), "default clears inventory");
+placement.Begin(340, 284, 300, 270);
+Check(placement.Dragging && placement.Place(1000, 800, 400, 164, 258, 340, 284) == (300, 270), "grab without jump");
+Check(placement.Place(1000, 800, 400, 164, 258, 120, 100) == (80, 86), "keep title grab offset");
+Check(placement.Place(1000, 800, 400, 164, 0, -10, -12) == (0, 0), "drag against top left");
+Check(placement.Place(1000, 800, 300, 44, 0, 1100, 810) == (700, 756), "checking window against bottom right");
+placement.Stop();
+Check(!placement.Dragging && placement.Place(1000, 800, 400, 164, 0, 12, 12) == (600, 636), "expanded code stays visible");
+Check(placement.Place(800, 600, 500, 164, 258, 20, 20) == (300, 436), "clamp after scale or screen change");
+Check(placement.Place(1000, 800, 300, 44, 0, 340, 284) == (700, 756), "restore position after temporary resize");
+placement.Begin(730, 770, 700, 756);
+placement.Place(1000, 800, 300, 44, 0, 180, 210);
+placement.Stop();
+Check(placement.Place(1000, 800, 500, 164, 258, 900, 700) == (150, 196), "cancel grab and reopen in place");
+
 Check(state.Current.Revision == 2, "first world");
 state.Publish(world with { });
 Check(state.Current.Revision == 2, "unchanged");
